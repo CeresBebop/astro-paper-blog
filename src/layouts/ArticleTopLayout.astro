@@ -1,0 +1,116 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { formatDate, estimateReadingTime } from "@/lib/utils";
+import { withBase } from "@/lib/url";
+
+interface Props {
+  entry: CollectionEntry<"notes"> | CollectionEntry<"projects">;
+}
+
+const { entry } = Astro.props;
+const isNote = entry.collection === "notes";
+const title = entry.data.title;
+const summary = entry.data.summary;
+const date = entry.data.date;
+const tags = entry.data.tags;
+const readingOverride =
+  entry.collection === "notes" ? entry.data.readingTime : undefined;
+const category =
+  entry.collection === "notes" ? entry.data.category : undefined;
+const demoUrl =
+  entry.collection === "projects" ? entry.data.demoUrl : undefined;
+const repoUrl =
+  entry.collection === "projects" ? entry.data.repoUrl : undefined;
+const minutes = estimateReadingTime(entry.body ?? "", readingOverride);
+const backHref = isNote ? "/notes/" : "/projects/";
+const backLabel = isNote ? "Back to notes" : "Back to projects";
+---
+<div class="pb-5 pt-36">
+  <div class="mx-auto w-full max-w-screen-md px-4 md:px-8">
+    <a
+      href={withBase(backHref)}
+      class="inline-flex items-center gap-1 text-sm uppercase tracking-wide text-black/60 transition-colors hover:text-black dark:text-white/60 dark:hover:text-white"
+    >
+      <svg
+        class="h-4 w-4 rotate-180"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 12h14"></path>
+        <path d="m12 5 7 7-7 7"></path>
+      </svg>
+      {backLabel}
+    </a>
+
+    <div
+      class="mt-6 flex flex-wrap items-center gap-2 text-sm uppercase tracking-wide text-black/55 dark:text-white/55"
+    >
+      <span>{formatDate(date)}</span>
+      <span aria-hidden="true">·</span>
+      <span>{minutes} min read</span>
+      {
+        category && (
+          <span class="rounded-full border border-black/15 px-2.5 py-0.5 text-xs dark:border-white/20">
+            {category}
+          </span>
+        )
+      }
+    </div>
+
+    <h1
+      class="mt-4 text-3xl font-semibold leading-tight tracking-tight md:text-4xl"
+    >
+      {title}
+    </h1>
+    <p class="mt-4 text-lg leading-relaxed text-black/65 dark:text-white/65">
+      {summary}
+    </p>
+
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      {
+        tags.map((tag) => (
+          <span class="rounded-full border border-black/10 px-2.5 py-1 text-xs uppercase tracking-wide text-black/60 dark:border-white/15 dark:text-white/60">
+            {tag}
+          </span>
+        ))
+      }
+      {
+        !isNote && (demoUrl || repoUrl) && (
+          <div class="ml-auto flex items-center gap-2">
+            {demoUrl && (
+              <a
+                href={demoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 rounded-md border border-black/15 px-3 py-2 text-xs font-medium uppercase tracking-wide transition-colors hover:bg-black hover:text-white dark:border-white/20 dark:hover:bg-white dark:hover:text-black"
+              >
+                <svg class="h-4 w-4 fill-none stroke-current" viewBox="0 0 16 16" aria-hidden="true">
+                  <use href={withBase("ui.svg#globe")}></use>
+                </svg>
+                Live Demo
+              </a>
+            )}
+            {repoUrl && (
+              <a
+                href={repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 rounded-md border border-black/15 px-3 py-2 text-xs font-medium uppercase tracking-wide transition-colors hover:bg-black hover:text-white dark:border-white/20 dark:hover:bg-white dark:hover:text-black"
+              >
+                <svg class="h-4 w-4 fill-current" viewBox="0 0 496 512" aria-hidden="true">
+                  <use href={withBase("social.svg#github")}></use>
+                </svg>
+                Source
+              </a>
+            )}
+          </div>
+        )
+      }
+    </div>
+  </div>
+</div>

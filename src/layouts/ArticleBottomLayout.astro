@@ -1,0 +1,167 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+import { withBase } from "@/lib/url";
+import "katex/dist/katex.min.css";
+
+interface Props {
+  entry: CollectionEntry<"notes"> | CollectionEntry<"projects">;
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await entry.render();
+const toc = headings.filter(
+  (heading) => heading.depth === 2 || heading.depth === 3,
+);
+
+const notes =
+  entry.collection === "notes"
+    ? await getCollection("notes", ({ data }) => !data.draft)
+    : [];
+const projects =
+  entry.collection === "projects"
+    ? await getCollection("projects", ({ data }) => !data.draft)
+    : [];
+
+const allEntries = [
+  ...notes.map((item) => ({
+    slug: item.slug,
+    title: item.data.title,
+    date: item.data.date,
+  })),
+  ...projects.map((item) => ({
+    slug: item.slug,
+    title: item.data.title,
+    date: item.data.date,
+  })),
+].sort((a, b) => b.date.valueOf() - a.date.valueOf());
+
+const index = allEntries.findIndex((item) => item.slug === entry.slug);
+const prev = index > 0 ? allEntries[index - 1] : undefined;
+const next =
+  index >= 0 && index < allEntries.length - 1
+    ? allEntries[index + 1]
+    : undefined;
+const backHref = entry.collection === "notes" ? "/notes/" : "/projects/";
+const backLabel = entry.collection === "notes" ? "Back to notes" : "Back to projects";
+---
+<div class="flex-1 pb-10 pt-5">
+  <div class="mx-auto w-full max-w-screen-md px-4 md:px-8">
+    {
+      toc.length > 0 && (
+        <details class="toc mb-8 rounded-lg border border-black/10 bg-black/[0.02] p-4 dark:border-white/15 dark:bg-white/[0.03]" open>
+          <summary class="cursor-pointer select-none text-xs font-medium uppercase tracking-wider text-black/60 transition-colors hover:text-black dark:text-white/60 dark:hover:text-white">
+            On this page
+          </summary>
+          <nav class="mt-3" aria-label="Table of contents">
+            <ul class="space-y-1 border-l border-black/15 text-sm dark:border-white/20">
+              {toc.map((heading) => (
+                <li class={heading.depth === 3 ? "pl-4" : ""}>
+                  <a
+                    href={`#${heading.slug}`}
+                    class="-ml-px block border-l-2 border-transparent py-1 pl-3 text-black/60 transition-colors hover:border-black hover:text-black dark:text-white/60 dark:hover:border-white dark:hover:text-white"
+                  >
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </details>
+      )
+    }
+
+    <div data-pagefind-body>
+      <span class="sr-only" data-pagefind-meta="title">{entry.data.title}</span>
+      <span class="sr-only" data-pagefind-meta="collection">{entry.collection}</span>
+      <article
+        class="prose prose-neutral max-w-none dark:prose-invert prose-headings:scroll-mt-28 prose-headings:tracking-tight prose-a:text-black prose-a:underline prose-a:decoration-black/30 prose-a:underline-offset-4 hover:prose-a:decoration-black dark:prose-a:text-white dark:prose-a:decoration-white/30 dark:hover:prose-a:decoration-white prose-pre:border prose-pre:border-black/10 prose-pre:bg-transparent dark:prose-pre:border-white/15 prose-code:before:content-none prose-code:after:content-none"
+      >
+        <Content />
+      </article>
+    </div>
+
+    <nav
+      class="mt-12 grid gap-3 border-t border-black/10 pt-6 dark:border-white/15 sm:grid-cols-2"
+      aria-label="More entries"
+    >
+      {
+        prev && (
+          <a
+            href={withBase(`/${entry.collection}/${prev.slug}/`)}
+            class="group rounded-lg border border-black/10 p-4 transition-colors hover:border-black/40 hover:bg-black/[0.02] dark:border-white/15 dark:hover:border-white/40 dark:hover:bg-white/[0.03]"
+          >
+            <span class="text-xs uppercase tracking-wider text-black/50 dark:text-white/50">
+              ← Previous
+            </span>
+            <span class="mt-1 block font-medium group-hover:underline">
+              {prev.title}
+            </span>
+          </a>
+        )
+      }
+      {
+        next && (
+          <a
+            href={withBase(`/${entry.collection}/${next.slug}/`)}
+            class="group rounded-lg border border-black/10 p-4 text-left transition-colors hover:border-black/40 hover:bg-black/[0.02] dark:border-white/15 dark:hover:border-white/40 dark:hover:bg-white/[0.03] sm:col-start-2 sm:text-right"
+          >
+            <span class="text-xs uppercase tracking-wider text-black/50 dark:text-white/50">
+              Next →
+            </span>
+            <span class="mt-1 block font-medium group-hover:underline">
+              {next.title}
+            </span>
+          </a>
+        )
+      }
+    </nav>
+
+    <div class="mt-8">
+      <a
+        href={withBase(backHref)}
+        class="text-sm uppercase tracking-wide text-black/60 transition-colors hover:text-black dark:text-white/60 dark:hover:text-white"
+      >
+        ← {backLabel}
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  function addCopyButtons() {
+    document.querySelectorAll<HTMLElement>("article pre").forEach((pre) => {
+      if (pre.dataset.copyReady === "true") return;
+      const code = pre.querySelector("code");
+      if (!code) return;
+      pre.dataset.copyReady = "true";
+      pre.classList.add("code-block");
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy-btn";
+      button.setAttribute("aria-label", "Copy code to clipboard");
+      button.innerHTML = `<svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy</span>`;
+      button.addEventListener("click", async () => {
+        const label = button.querySelector("span");
+        try {
+          await navigator.clipboard.writeText(code.innerText);
+          button.classList.add("is-copied");
+          if (label) label.textContent = "Copied";
+          window.setTimeout(() => {
+            button.classList.remove("is-copied");
+            if (label) label.textContent = "Copy";
+          }, 1600);
+        } catch {
+          if (label) label.textContent = "Failed";
+          window.setTimeout(() => {
+            if (label) label.textContent = "Copy";
+          }, 1600);
+        }
+      });
+      pre.appendChild(button);
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", addCopyButtons);
+  document.addEventListener("astro:after-swap", addCopyButtons);
+</script>

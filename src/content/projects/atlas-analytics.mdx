@@ -1,0 +1,59 @@
+---
+title: "Atlas Analytics"
+summary: "A realtime product analytics dashboard with a query playground, cohort views, and a tiny event pipeline."
+date: 2026-11-18
+tags: ["Next.js", "TypeScript", "PostgreSQL", "Tailwind CSS"]
+draft: false
+demoUrl: "https://example.com/atlas-analytics"
+repoUrl: "https://github.com/your-username/atlas-analytics"
+featured: true
+---
+
+import QueryPlayground from "../../components/demos/QueryPlayground.astro";
+
+## Overview
+
+Atlas Analytics is a compact product analytics workspace designed for small
+teams that want fast answers without a warehouse project. It ingests a stream
+of product events, rolls them up into hourly aggregates, and exposes a small
+set of focused views: acquisition, activation, retention, and revenue.
+
+The demo below is a lightweight slice of the query layer. Filter the sample
+rows by region and minimum revenue to see how the dashboard's exploratory
+controls behave.
+
+<QueryPlayground />
+
+## Architecture
+
+The app is split into three deployable pieces:
+
+- **Web** — a Next.js App Router frontend with server components for the
+  dashboard shell and client components for filters and charts.
+- **Ingest** — a tiny Node.js service that validates events and writes them
+  to PostgreSQL in batches.
+- **Query** — SQL views that pre-aggregate events by day, product, and region
+  so the dashboard never scans the raw event table.
+
+```ts
+// A small, typed query helper used by the dashboard route.
+export async function getRevenueByRegion(minRevenue = 0) {
+  return db.query<{ region: string; revenue: number }>(
+    `select region, sum(revenue) as revenue
+       from daily_revenue
+      group by region
+     having sum(revenue) >= $1
+      order by revenue desc`,
+    [minRevenue],
+  );
+}
+```
+
+## What I learned
+
+The hardest part was not the charting layer — it was deciding which numbers
+deserve to be on the first screen. Pre-aggregating in SQL kept the UI fast,
+and a deliberately small set of filters made the product easier to explain.
+
+The next iteration will add saved views and a CSV export for the current
+filter state.

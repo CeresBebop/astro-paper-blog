@@ -1,0 +1,360 @@
+---
+import { getCollection } from "astro:content";
+import PageLayout from "@layouts/PageLayout.astro";
+import TopLayout from "@layouts/TopLayout.astro";
+import { SEARCH } from "@/consts";
+import { estimateReadingTime, formatDate } from "@/lib/utils";
+import { withBase } from "@/lib/url";
+
+const notes = (
+  await getCollection("notes", ({ data }) => !data.draft)
+).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const projects = (
+  await getCollection("projects", ({ data }) => !data.draft)
+).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const fallback = [
+  ...notes.map((entry) => ({
+    title: entry.data.title,
+    summary: entry.data.summary,
+    tags: entry.data.tags,
+    url: withBase(`/notes/${entry.slug}/`),
+    type: "Note",
+    date: formatDate(entry.data.date),
+    readingTime: estimateReadingTime(
+      entry.body ?? "",
+      entry.data.readingTime,
+    ),
+  })),
+  ...projects.map((entry) => ({
+    title: entry.data.title,
+    summary: entry.data.summary,
+    tags: entry.data.tags,
+    url: withBase(`/projects/${entry.slug}/`),
+    type: "Project",
+    date: formatDate(entry.data.date),
+    readingTime: null,
+  })),
+];
+---
+<PageLayout title={SEARCH.TITLE} description={SEARCH.DESCRIPTION}>
+  <TopLayout>
+    <p
+      class="text-xs font-semibold uppercase tracking-[0.2em] text-black/50 dark:text-white/50"
+    >
+      Site Search
+    </p>
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
+      {SEARCH.TITLE}
+    </h1>
+    <p class="mt-3 max-w-2xl text-base leading-relaxed text-black/65 dark:text-white/65">
+      {SEARCH.DESCRIPTION}
+    </p>
+  </TopLayout>
+
+  <div class="mx-auto w-full max-w-screen-md px-4 pb-16 md:px-8">
+    <div id="search-app">
+      <div class="relative">
+        <label class="sr-only" for="search-input">Search</label>
+        <input
+          id="search-input"
+          type="search"
+          name="q"
+          placeholder="Search notes and projects..."
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          class="w-full rounded-lg border border-black/15 bg-transparent px-4 py-3 pr-10 text-base outline-none transition-colors placeholder:text-black/35 focus:border-black dark:border-white/20 dark:placeholder:text-white/35 dark:focus:border-white"
+        />
+        <kbd
+          class="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-black/15 px-1.5 py-0.5 text-[11px] text-black/45 dark:border-white/20 dark:text-white/45 md:block"
+        >
+          /
+        </kbd>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <p
+          id="search-hint"
+          class="text-[11px] uppercase tracking-wider text-black/45 dark:text-white/45"
+        >
+          Full-text search across notes and projects. Press / to focus.
+        </p>
+        <p
+          id="search-status"
+          class="text-[11px] uppercase tracking-wider text-black/55 dark:text-white/55"
+          aria-live="polite"
+        ></p>
+      </div>
+
+      <ul id="search-results" class="mt-6 space-y-3"></ul>
+    </div>
+
+    <script
+      is:inline
+      type="application/json"
+      id="search-fallback"
+      set:html={JSON.stringify(fallback)}
+    ></script>
+  </div>
+
+  <script>
+    import { BASE_URL, withBase } from "@/lib/url";
+
+    type FallbackItem = {
+      title: string;
+      summary: string;
+      tags: string[];
+      url: string;
+      type: string;
+      date: string;
+      readingTime: number | null;
+    };
+
+    type PagefindResultData = {
+      url: string;
+      excerpt: string;
+      meta?: {
+        title?: string;
+        collection?: string;
+      };
+    };
+
+    type PagefindModule = {
+      init?: () => Promise<void>;
+      search: (query: string) => Promise<{
+        results: Array<{ data: () => Promise<PagefindResultData> }>;
+      }>;
+    };
+
+    type SearchResult = {
+      title: string;
+      excerpt: string;
+      url: string;
+      type: string;
+    };
+
+    let pagefindPromise: Promise<PagefindModule | null> | null = null;
+
+    async function loadPagefind(): Promise<PagefindModule | null> {
+      if (pagefindPromise) return pagefindPromise;
+      pagefindPromise = (async () => {
+        try {
+          const module = (await import(
+            /* @vite-ignore */ `${BASE_URL}pagefind/pagefind.js`
+          )) as PagefindModule;
+          if (typeof module.search !== "function") return null;
+          if (typeof module.init === "function") await module.init();
+          return module;
+        } catch {
+          return null;
+        }
+      })();
+      return pagefindPromise;
+    }
+
+    function resolvePagefindUrl(rawUrl: string): string {
+      if (/^https?:\/\//i.test(rawUrl)) return rawUrl;
+      const path = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
+      if (BASE_URL !== "/" && path.startsWith(BASE_URL)) return path;
+      return withBase(path);
+    }
+
+    function searchFallback(
+      query: string,
+      fallback: FallbackItem[],
+    ): SearchResult[] {
+      const tokens = query
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+      return fallback
+        .filter((item) => {
+          const haystack = [
+            item.title,
+            item.summary,
+            item.tags.join(" "),
+            item.type,
+            item.date,
+          ]
+            .join(" ")
+            .toLowerCase();
+          return tokens.every((token) => haystack.includes(token));
+        })
+        .map((item) => ({
+          title: item.title,
+          excerpt: item.summary,
+          url: item.url,
+          type: item.type,
+        }));
+    }
+
+    function setupSearch() {
+      const input = document.getElementById(
+        "search-input",
+      ) as HTMLInputElement | null;
+      const resultsElement = document.getElementById("search-results");
+      const statusElement = document.getElementById("search-status");
+      const hintElement = document.getElementById("search-hint");
+      const fallbackElement = document.getElementById("search-fallback");
+      if (
+        !input ||
+        !resultsElement ||
+        !statusElement ||
+        !hintElement ||
+        !fallbackElement ||
+        input.dataset.ready === "true"
+      ) {
+        return;
+      }
+      input.dataset.ready = "true";
+
+      let fallback: FallbackItem[] = [];
+      try {
+        fallback = JSON.parse(
+          fallbackElement.textContent || "[]",
+        ) as FallbackItem[];
+      } catch {
+        fallback = [];
+      }
+
+      let requestId = 0;
+      let debounceTimer: number | undefined;
+
+      const updateUrl = (query: string) => {
+        const url = new URL(location.href);
+        if (query.trim()) url.searchParams.set("q", query.trim());
+        else url.searchParams.delete("q");
+        history.replaceState(null, "", url);
+      };
+
+      const renderResults = (
+        results: SearchResult[],
+        source: "pagefind" | "fallback",
+        query: string,
+      ) => {
+        const fragment = document.createDocumentFragment();
+        results.forEach((result) => {
+          const li = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = result.url;
+          link.className =
+            "group block rounded-lg border border-black/10 p-4 transition-colors hover:border-black/30 hover:bg-black/[0.02] dark:border-white/15 dark:hover:border-white/30 dark:hover:bg-white/[0.03]";
+
+          const top = document.createElement("div");
+          top.className =
+            "flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-black/50 dark:text-white/50";
+          const type = document.createElement("span");
+          type.textContent = result.type;
+          const arrow = document.createElement("span");
+          arrow.className =
+            "transition-transform duration-200 group-hover:translate-x-0.5";
+          arrow.textContent = "View →";
+          top.append(type, arrow);
+
+          const heading = document.createElement("h3");
+          heading.className = "mt-1.5 font-semibold tracking-tight";
+          heading.textContent = result.title;
+
+          const excerpt = document.createElement("p");
+          excerpt.className =
+            "mt-1 text-sm leading-relaxed text-black/65 dark:text-white/65 [&_mark]:rounded [&_mark]:bg-black [&_mark]:px-0.5 [&_mark]:text-white dark:[&_mark]:bg-white dark:[&_mark]:text-black";
+          if (source === "pagefind") excerpt.innerHTML = result.excerpt;
+          else excerpt.textContent = result.excerpt;
+
+          link.append(top, heading, excerpt);
+          li.append(link);
+          fragment.append(li);
+        });
+
+        resultsElement.replaceChildren(fragment);
+        if (results.length === 0) {
+          statusElement.textContent = `No results for "${query}"`;
+        } else {
+          statusElement.textContent = `${results.length} result${
+            results.length === 1 ? "" : "s"
+          } · ${
+            source === "pagefind" ? "Pagefind index" : "dev fallback index"
+          }`;
+        }
+      };
+
+      const runSearch = async (rawQuery: string) => {
+        const query = rawQuery.trim();
+        const currentId = ++requestId;
+        if (!query) {
+          resultsElement.replaceChildren();
+          statusElement.textContent = "";
+          hintElement.hidden = false;
+          return;
+        }
+
+        hintElement.hidden = true;
+        statusElement.textContent = "Searching…";
+
+        const pagefind = await loadPagefind();
+        if (currentId !== requestId) return;
+
+        if (pagefind) {
+          try {
+            const search = await pagefind.search(query);
+            const data = await Promise.all(
+              search.results.slice(0, 20).map((result) => result.data()),
+            );
+            if (currentId !== requestId) return;
+            const results: SearchResult[] = data.map((item) => ({
+              title: item.meta?.title || "Untitled",
+              excerpt: item.excerpt || "",
+              url: resolvePagefindUrl(item.url),
+              type:
+                item.meta?.collection === "notes"
+                  ? "Note"
+                  : item.meta?.collection === "projects"
+                    ? "Project"
+                    : "Page",
+            }));
+            renderResults(results, "pagefind", query);
+            return;
+          } catch {
+            // Fall through to the local fallback index.
+          }
+        }
+
+        if (currentId !== requestId) return;
+        renderResults(searchFallback(query, fallback), "fallback", query);
+      };
+
+      input.addEventListener("input", () => {
+        window.clearTimeout(debounceTimer);
+        debounceTimer = window.setTimeout(() => {
+          updateUrl(input.value);
+          void runSearch(input.value);
+        }, 150);
+      });
+
+      document.addEventListener("keydown", (event) => {
+        const target = event.target as HTMLElement | null;
+        const isTyping =
+          !!target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable);
+        if (event.key === "/" && !isTyping) {
+          event.preventDefault();
+          input.focus();
+        }
+      });
+
+      const initialQuery = new URLSearchParams(location.search).get("q") || "";
+      if (initialQuery) {
+        input.value = initialQuery;
+        void runSearch(initialQuery);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", setupSearch);
+    document.addEventListener("astro:after-swap", setupSearch);
+  </script>
+</PageLayout>

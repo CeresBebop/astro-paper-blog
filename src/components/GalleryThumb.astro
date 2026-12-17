@@ -1,0 +1,33 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { withBase } from "@/lib/url";
+import GalleryImage from "./GalleryImage.astro";
+
+interface Props {
+  entry: CollectionEntry<"gallery">;
+}
+
+const { entry } = Astro.props;
+const { title, category, image } = entry.data;
+---
+<a
+  href={withBase(`/gallery/#${entry.slug}`)}
+  class="group relative block break-inside-avoid overflow-hidden rounded-lg border border-black/10 dark:border-white/15"
+  aria-label={`Open ${title} in gallery`}
+>
+  <GalleryImage
+    image={image}
+    alt={title}
+    widths={[320, 480, 720, 960]}
+    sizes="(min-width: 768px) 33vw, 50vw"
+    class="h-auto w-full transition-transform duration-500 group-hover:scale-[1.03]"
+  />
+  <div
+    class="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-black/75 via-black/0 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+  >
+    <div class="p-3 text-white">
+      <p class="text-sm font-medium">{title}</p>
+      <p class="text-xs opacity-80">{category}</p>
+    </div>
+  </div>
+</a>

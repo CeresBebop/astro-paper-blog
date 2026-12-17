@@ -1,0 +1,125 @@
+---
+import { LINKS, SITE } from "@/consts";
+import { withBase, isNavActive } from "@/lib/url";
+
+const currentPath = Astro.url.pathname;
+---
+<header
+  id="header"
+  class="fixed inset-x-0 top-0 z-50 border-b border-transparent bg-white/80 backdrop-blur-md transition-colors duration-300 dark:bg-[#0a0a0a]/80"
+>
+  <div
+    class="mx-auto flex max-w-screen-xl items-center justify-between gap-3 px-4 py-4 md:px-8"
+  >
+    <a
+      href={withBase("/")}
+      class="flex min-w-0 items-center gap-2 text-black transition-opacity hover:opacity-70 dark:text-white"
+      aria-label={`${SITE.TITLE} home`}
+    >
+      <svg class="h-6 w-6 shrink-0 fill-current" aria-hidden="true">
+        <use href={withBase("brand.svg#brand")}></use>
+      </svg>
+      <span class="truncate text-sm font-semibold uppercase tracking-wider">
+        {SITE.TITLE}
+      </span>
+    </a>
+
+    <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">
+      {
+        LINKS.map((link) => {
+          const active = isNavActive(currentPath, link.HREF);
+          return (
+            <a
+              href={withBase(link.HREF)}
+              aria-current={active ? "page" : undefined}
+              class:list={[
+                "rounded-md px-3 py-2 text-sm uppercase tracking-wide transition-colors",
+                active
+                  ? "bg-black text-white dark:bg-white dark:text-black"
+                  : "text-black/65 hover:bg-black/5 hover:text-black dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white",
+              ]}
+            >
+              {link.TEXT}
+            </a>
+          );
+        })
+      }
+    </nav>
+
+    <div class="flex shrink-0 items-center gap-1">
+      <a
+        href={withBase("/search/")}
+        class="hidden h-9 w-9 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white md:flex"
+        aria-label="Search"
+      >
+        <svg class="h-5 w-5 fill-none stroke-current" aria-hidden="true">
+          <use href={withBase("ui.svg#search")}></use>
+        </svg>
+      </a>
+      <a
+        href={withBase("/rss.xml")}
+        class="hidden h-9 w-9 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white md:flex"
+        aria-label="RSS feed"
+      >
+        <svg class="h-5 w-5 fill-none stroke-current" aria-hidden="true">
+          <use href={withBase("ui.svg#rss")}></use>
+        </svg>
+      </a>
+      <button
+        id="header-theme-button"
+        type="button"
+        class="flex h-9 w-9 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+        aria-label="Toggle dark mode"
+      >
+        <svg class="h-5 w-5 fill-none stroke-current dark:hidden" aria-hidden="true">
+          <use href={withBase("ui.svg#sun")}></use>
+        </svg>
+        <svg class="hidden h-5 w-5 fill-none stroke-current dark:block" aria-hidden="true">
+          <use href={withBase("ui.svg#moon")}></use>
+        </svg>
+      </button>
+      <button
+        id="drawer-button"
+        type="button"
+        class="flex h-9 w-9 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white md:hidden"
+        aria-label="Open navigation menu"
+        aria-controls="drawer"
+        aria-expanded="false"
+      >
+        <svg class="h-5 w-5 fill-none stroke-current" aria-hidden="true">
+          <use href={withBase("ui.svg#menu")}></use>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  function setupDrawer() {
+    const drawer = document.getElementById("drawer");
+    const openButton = document.getElementById("drawer-button");
+    const closeButton = document.getElementById("drawer-close");
+    if (!drawer || !openButton || drawer.dataset.drawerReady === "true") return;
+    drawer.dataset.drawerReady = "true";
+
+    const setOpen = (open: boolean) => {
+      drawer.classList.toggle("hidden", !open);
+      openButton.setAttribute("aria-expanded", String(open));
+      document.documentElement.classList.toggle("drawer-open", open);
+    };
+
+    openButton.addEventListener("click", () => setOpen(true));
+    closeButton?.addEventListener("click", () => setOpen(false));
+    drawer
+      .querySelectorAll<HTMLElement>("[data-drawer-link]")
+      .forEach((link) => link.addEventListener("click", () => setOpen(false)));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !drawer.classList.contains("hidden")) {
+        setOpen(false);
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", setupDrawer);
+  document.addEventListener("astro:after-swap", setupDrawer);
+</script>

@@ -1,0 +1,371 @@
+---
+import { getCollection } from "astro:content";
+import PageLayout from "@layouts/PageLayout.astro";
+import TopLayout from "@layouts/TopLayout.astro";
+import GalleryImage from "@components/GalleryImage.astro";
+import { GALLERY } from "@/consts";
+import { formatDate } from "@/lib/utils";
+import { withBase } from "@/lib/url";
+
+const entries = (
+  await getCollection("gallery", ({ data }) => !data.draft)
+).sort(
+  (a, b) =>
+    Number(b.data.featured) - Number(a.data.featured) ||
+    b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const items = entries.map((entry) => {
+  const { title, description, category, date, image, exif } = entry.data;
+  const isRemote = typeof image === "string";
+  return {
+    slug: entry.slug,
+    title,
+    description,
+    category,
+    date: formatDate(date),
+    // EXIF：兼容结构化对象与纯字符串两种写法
+    exif: typeof exif === "string" ? { settings: exif } : (exif ?? null),
+    src: isRemote ? image : withBase(image.src),
+    width: isRemote ? null : image.width,
+    height: isRemote ? null : image.height,
+  };
+});
+---
+<PageLayout title={GALLERY.TITLE} description={GALLERY.DESCRIPTION}>
+  <TopLayout>
+    <p
+      class="text-xs font-semibold uppercase tracking-[0.2em] text-black/50 dark:text-white/50"
+    >
+      Visual Archive
+    </p>
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
+      {GALLERY.TITLE}
+    </h1>
+    <p class="mt-3 max-w-2xl text-base leading-relaxed text-black/65 dark:text-white/65">
+      {GALLERY.DESCRIPTION}
+    </p>
+  </TopLayout>
+
+  <div class="mx-auto w-full max-w-screen-xl px-4 pb-16 md:px-8">
+    {
+      entries.length === 0 ? (
+        <p class="text-sm text-black/55 dark:text-white/55">
+          No images yet. Add entries in <code>src/content/gallery/</code>.
+        </p>
+      ) : (
+        <div class="columns-1 gap-4 sm:columns-2 lg:columns-3">
+          {entries.map((entry, index) => (
+            <figure
+              class="mb-4 break-inside-avoid"
+              id={entry.slug}
+              data-gallery-figure
+            >
+              <button
+                type="button"
+                class="gallery-card group relative block w-full overflow-hidden rounded-lg border border-black/10 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:border-white/15 dark:focus-visible:ring-white"
+                data-gallery-index={index}
+                aria-label={`Open ${entry.data.title} in lightbox`}
+              >
+                <GalleryImage
+                  image={entry.data.image}
+                  alt={entry.data.title}
+                  widths={[400, 640, 900, 1200]}
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  class="h-auto w-full transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                <span
+                  class="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-black/75 via-black/0 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
+                >
+                  <span class="block p-3 text-white">
+                    <span class="block text-sm font-medium">
+                      {entry.data.title}
+                    </span>
+                    <span class="block text-xs opacity-80">
+                      {entry.data.category}
+                    </span>
+                  </span>
+                </span>
+              </button>
+              <figcaption class="mt-2 flex items-center justify-between gap-2 text-[11px] uppercase tracking-wide text-black/45 dark:text-white/45">
+                <span>{entry.data.category}</span>
+                <span>{formatDate(entry.data.date)}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )
+    }
+  </div>
+
+  <dialog
+    id="lightbox"
+    class="lightbox"
+    aria-label="Gallery image preview"
+  >
+    <div class="lightbox-shell">
+      <div class="lightbox-topbar">
+        <div class="min-w-0">
+          <p id="lightbox-title" class="truncate text-sm font-semibold"></p>
+          <p
+            id="lightbox-counter"
+            class="mt-0.5 text-[11px] uppercase tracking-wider text-black/50 dark:text-white/50"
+          ></p>
+        </div>
+        <button
+          id="lightbox-close"
+          type="button"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-black/15 text-black/70 transition-colors hover:bg-black hover:text-white dark:border-white/20 dark:text-white/70 dark:hover:bg-white dark:hover:text-black"
+          aria-label="Close lightbox"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="lightbox-stage">
+        <button
+          id="lightbox-prev"
+          type="button"
+          class="lightbox-nav lightbox-prev"
+          aria-label="Previous image"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m15 18-6-6 6-6"></path>
+          </svg>
+        </button>
+        <img id="lightbox-image" src="" alt="" />
+        <button
+          id="lightbox-next"
+          type="button"
+          class="lightbox-nav lightbox-next"
+          aria-label="Next image"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="lightbox-caption">
+        <p
+          id="lightbox-description"
+          class="text-sm leading-relaxed text-black/70 dark:text-white/70"
+        ></p>
+        <div id="lightbox-meta" class="mt-3 flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script
+    is:inline
+    type="application/json"
+    id="gallery-data"
+    set:html={JSON.stringify(items)}
+  ></script>
+
+  <script>
+    type GalleryItem = {
+      slug: string;
+      title: string;
+      description: string;
+      category: string;
+      date: string;
+      exif: {
+        camera?: string;
+        lens?: string;
+        tool?: string;
+        settings?: string;
+      } | null;
+      src: string;
+      width: number | null;
+      height: number | null;
+    };
+
+    function setupGallery() {
+      const dialog = document.getElementById(
+        "lightbox",
+      ) as HTMLDialogElement | null;
+      const dataElement = document.getElementById("gallery-data");
+      if (!dialog || !dataElement || dialog.dataset.ready === "true") return;
+      dialog.dataset.ready = "true";
+
+      let items: GalleryItem[] = [];
+      try {
+        items = JSON.parse(dataElement.textContent || "[]") as GalleryItem[];
+      } catch {
+        return;
+      }
+      if (items.length === 0) return;
+
+      const imageElement = document.getElementById(
+        "lightbox-image",
+      ) as HTMLImageElement | null;
+      const titleElement = document.getElementById("lightbox-title");
+      const counterElement = document.getElementById("lightbox-counter");
+      const descriptionElement = document.getElementById(
+        "lightbox-description",
+      );
+      const metaElement = document.getElementById("lightbox-meta");
+      if (
+        !imageElement ||
+        !titleElement ||
+        !counterElement ||
+        !descriptionElement ||
+        !metaElement
+      ) {
+        return;
+      }
+
+      let current = 0;
+
+      const render = () => {
+        const item = items[current];
+        if (!item) return;
+        imageElement.src = item.src;
+        imageElement.alt = item.title;
+        titleElement.textContent = item.title;
+        counterElement.textContent = `${current + 1} / ${items.length}`;
+        descriptionElement.textContent = item.description;
+        metaElement.replaceChildren();
+
+        const meta: string[] = [item.category, item.date];
+        if (item.exif?.camera) meta.push(`Camera: ${item.exif.camera}`);
+        if (item.exif?.lens) meta.push(`Lens: ${item.exif.lens}`);
+        if (item.exif?.tool) meta.push(`Tool: ${item.exif.tool}`);
+        if (item.exif?.settings) meta.push(item.exif.settings);
+
+        meta.filter(Boolean).forEach((text) => {
+          const badge = document.createElement("span");
+          badge.className =
+            "rounded-full border border-black/10 px-2.5 py-1 text-[11px] uppercase tracking-wide text-black/60 dark:border-white/15 dark:text-white/60";
+          badge.textContent = text;
+          metaElement.appendChild(badge);
+        });
+      };
+
+      const open = (index: number) => {
+        current = (index + items.length) % items.length;
+        render();
+        if (!dialog.open) {
+          dialog.showModal();
+          document.documentElement.classList.add("lightbox-open");
+        }
+      };
+
+      const close = () => {
+        if (dialog.open) dialog.close();
+      };
+
+      const step = (delta: number) => {
+        current = (current + delta + items.length) % items.length;
+        render();
+      };
+
+      document
+        .querySelectorAll<HTMLElement>("[data-gallery-index]")
+        .forEach((button) => {
+          button.addEventListener("click", () => {
+            open(Number(button.dataset.galleryIndex || 0));
+          });
+        });
+
+      document
+        .getElementById("lightbox-close")
+        ?.addEventListener("click", close);
+      document
+        .getElementById("lightbox-prev")
+        ?.addEventListener("click", () => step(-1));
+      document
+        .getElementById("lightbox-next")
+        ?.addEventListener("click", () => step(1));
+
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) close();
+      });
+      dialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        close();
+      });
+      dialog.addEventListener("close", () => {
+        document.documentElement.classList.remove("lightbox-open");
+        if (location.hash) {
+          history.replaceState(
+            null,
+            "",
+            location.pathname + location.search,
+          );
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (!dialog.open) return;
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          step(-1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          step(1);
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          close();
+        }
+      });
+
+      let touchStartX = 0;
+      imageElement.addEventListener(
+        "touchstart",
+        (event) => {
+          touchStartX = event.changedTouches[0]?.clientX ?? 0;
+        },
+        { passive: true },
+      );
+      imageElement.addEventListener(
+        "touchend",
+        (event) => {
+          const delta =
+            (event.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
+          if (Math.abs(delta) > 50) step(delta > 0 ? -1 : 1);
+        },
+        { passive: true },
+      );
+
+      const hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+      if (hash) {
+        const index = items.findIndex((item) => item.slug === hash);
+        if (index >= 0) open(index);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", setupGallery);
+    document.addEventListener("astro:after-swap", setupGallery);
+  </script>
+</PageLayout>

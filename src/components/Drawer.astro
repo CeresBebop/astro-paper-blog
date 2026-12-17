@@ -1,0 +1,119 @@
+---
+import { LINKS, SITE } from "@/consts";
+import { withBase, isNavActive } from "@/lib/url";
+
+const currentPath = Astro.url.pathname;
+---
+<div
+  id="drawer"
+  class="fixed inset-0 z-[60] hidden md:hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Navigation"
+>
+  <button
+    id="drawer-overlay"
+    type="button"
+    class="absolute inset-0 h-full w-full cursor-default bg-black/40 backdrop-blur-sm"
+    aria-label="Close navigation menu"
+    tabindex="-1"
+  ></button>
+  <aside
+    class="absolute right-0 top-0 flex h-full w-[min(20rem,88vw)] flex-col border-l border-black/15 bg-white p-6 shadow-2xl dark:border-white/20 dark:bg-[#0a0a0a]"
+  >
+    <div class="flex items-center justify-between">
+      <span class="truncate text-sm font-semibold uppercase tracking-wider">
+        {SITE.TITLE}
+      </span>
+      <button
+        id="drawer-close"
+        type="button"
+        class="flex h-9 w-9 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+        aria-label="Close navigation menu"
+      >
+        <svg class="h-5 w-5 fill-none stroke-current" aria-hidden="true">
+          <use href={withBase("ui.svg#x")}></use>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="mt-8 flex flex-col gap-1" aria-label="Mobile">
+      {
+        LINKS.map((link) => {
+          const active = isNavActive(currentPath, link.HREF);
+          return (
+            <a
+              href={withBase(link.HREF)}
+              data-drawer-link
+              aria-current={active ? "page" : undefined}
+              class:list={[
+                "rounded-md px-3 py-3 text-base uppercase tracking-wide transition-colors",
+                active
+                  ? "bg-black text-white dark:bg-white dark:text-black"
+                  : "text-black/70 hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white",
+              ]}
+            >
+              {link.TEXT}
+            </a>
+          );
+        })
+      }
+    </nav>
+
+    <div
+      class="mt-auto flex items-center gap-2 border-t border-black/10 pt-4 dark:border-white/15"
+    >
+      <a
+        href={withBase("/search/")}
+        data-drawer-link
+        class="flex h-10 w-10 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+        aria-label="Search"
+      >
+        <svg class="h-5 w-5 fill-none stroke-current" aria-hidden="true">
+          <use href={withBase("ui.svg#search")}></use>
+        </svg>
+      </a>
+      <a
+        href={withBase("/rss.xml")}
+        data-drawer-link
+        class="flex h-10 w-10 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+        aria-label="RSS feed"
+      >
+        <svg class="h-5 w-5 fill-none stroke-current" aria-hidden="true">
+          <use href={withBase("ui.svg#rss")}></use>
+        </svg>
+      </a>
+      <button
+        id="drawer-theme-button"
+        type="button"
+        class="flex h-10 w-10 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+        aria-label="Toggle dark mode"
+      >
+        <svg class="h-5 w-5 fill-none stroke-current dark:hidden" aria-hidden="true">
+          <use href={withBase("ui.svg#sun")}></use>
+        </svg>
+        <svg class="hidden h-5 w-5 fill-none stroke-current dark:block" aria-hidden="true">
+          <use href={withBase("ui.svg#moon")}></use>
+        </svg>
+      </button>
+    </div>
+  </aside>
+</div>
+
+<script>
+  function setupDrawerOverlay() {
+    const overlay = document.getElementById("drawer-overlay");
+    const drawer = document.getElementById("drawer");
+    const openButton = document.getElementById("drawer-button");
+    if (!overlay || !drawer || !openButton || overlay.dataset.ready === "true") return;
+    overlay.dataset.ready = "true";
+    overlay.addEventListener("click", () => {
+      drawer.classList.add("hidden");
+      openButton.setAttribute("aria-expanded", "false");
+      document.documentElement.classList.remove("drawer-open");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", setupDrawerOverlay);
+  document.addEventListener("astro:after-swap", setupDrawerOverlay);
+</script>

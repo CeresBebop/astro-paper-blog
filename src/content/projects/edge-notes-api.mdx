@@ -1,0 +1,53 @@
+---
+title: "Edge Notes API"
+summary: "A tiny notes API running on Cloudflare Workers with SQLite-backed storage and token-scoped access."
+date: 2026-09-14
+tags: ["Hono", "Cloudflare Workers", "D1", "TypeScript"]
+draft: false
+demoUrl: "https://example.com/edge-notes-api"
+repoUrl: "https://github.com/your-username/edge-notes-api"
+featured: true
+---
+
+## Overview
+
+Edge Notes API is a minimal CRUD service for personal notes, deployed close
+to the user. It uses Hono for routing, Cloudflare D1 for storage, and a small
+token middleware for per-user access.
+
+The API surface stays intentionally small:
+
+```ts
+const app = new Hono<{ Bindings: Env }>();
+
+app.get("/notes", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    "select id, title, updated_at from notes order by updated_at desc",
+  ).all();
+  return c.json({ notes: results });
+});
+
+app.post("/notes", async (c) => {
+  const { title, body } = await c.req.json<{
+    title: string;
+    body: string;
+  }>();
+  const id = crypto.randomUUID();
+  await c.env.DB.prepare(
+    "insert into notes (id, title, body) values (?, ?, ?)",
+  )
+    .bind(id, title, body)
+    .run();
+  return c.json({ id }, 201);
+});
+```
+
+## Operational notes
+
+The service keeps cold starts low by avoiding heavy dependencies. Rate
+limiting is handled by a small KV-backed counter, and every request carries
+a request ID so failures are easy to trace in logs.
+
+The project is also a testbed for edge-friendly SQL patterns: pagination uses
+a cursor instead of offsets, and writes are idempotent through client-side
+request keys.

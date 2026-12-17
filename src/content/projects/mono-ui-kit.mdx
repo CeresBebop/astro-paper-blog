@@ -1,0 +1,47 @@
+---
+title: "Mono UI Kit"
+summary: "A monochrome component kit and design-token package for building dense, high-contrast interfaces."
+date: 2026-10-26
+tags: ["React", "Tailwind CSS", "Storybook", "Design Systems"]
+draft: false
+demoUrl: "https://example.com/mono-ui-kit"
+repoUrl: "https://github.com/your-username/mono-ui-kit"
+featured: true
+---
+
+## Overview
+
+Mono UI Kit is a small, opinionated set of React components built around one
+idea: interfaces should stay readable when the content gets dense. Every
+component uses a single neutral scale, a restrained type ramp, and visible
+focus states.
+
+The package ships with:
+
+- Accessible primitives: button, input, select, dialog, tabs, and toast.
+- Layout helpers for toolbars, data tables, and settings panels.
+- Design tokens exported as CSS variables and Tailwind presets.
+
+## Usage
+
+```tsx
+import { Button, Toolbar } from "@your-scope/mono-ui-kit";
+
+export function Actions() {
+  return (
+    <Toolbar>
+      <Button variant="ghost">Cancel</Button>
+      <Button>Save changes</Button>
+    </Toolbar>
+  );
+}
+```
+
+## Design notes
+
+The kit intentionally avoids decorative shadows and large radii. Borders,
+spacing, and type weight do most of the hierarchy work, which keeps the
+components legible in both light and dark themes.
+
+Storybook stories double as visual regression fixtures, so every pull request
+renders the same set of states before review.

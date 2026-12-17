@@ -1,0 +1,38 @@
+{
+  "name": "astro-paper-blog",
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "astro dev",
+    "dev:network": "astro dev --host",
+    "check": "astro check",
+    "start": "astro dev",
+    "build": "astro check && astro build && pagefind --site dist --root-selector \"[data-pagefind-body]\"",
+    "preview": "astro preview",
+    "preview:network": "astro preview --host",
+    "search:index": "pagefind --site dist --root-selector \"[data-pagefind-body]\"",
+    "astro": "astro",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.5.6",
+    "@astrojs/mdx": "^2.1.1",
+    "@astrojs/rss": "^4.0.5",
+    "@astrojs/sitemap": "^3.1.1",
+    "@astrojs/tailwind": "^5.1.0",
+    "@tailwindcss/typography": "^0.5.10",
+    "astro": "^4.4.13",
+    "clsx": "^2.1.0",
+    "katex": "^0.19.1",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "sharp": "^0.33.2",
+    "tailwind-merge": "^2.2.1",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.3.3"
+  },
+  "devDependencies": {
+    "pagefind": "^1.6.0"
+  }
+}

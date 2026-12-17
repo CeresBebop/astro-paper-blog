@@ -1,0 +1,55 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { formatDate, estimateReadingTime } from "@/lib/utils";
+import { withBase } from "@/lib/url";
+
+interface Props {
+  entry: CollectionEntry<"notes">;
+}
+
+const { entry } = Astro.props;
+const { title, summary, date, tags, category, readingTime } = entry.data;
+const minutes = estimateReadingTime(entry.body ?? "", readingTime);
+const href = withBase(`/notes/${entry.slug}/`);
+const tagList = tags.map((tag) => tag.toLowerCase()).join("|");
+---
+<article
+  class="group relative rounded-xl border border-black/15 bg-white/60 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-black/40 hover:shadow-[0_10px_40px_-20px_rgba(0,0,0,0.35)] dark:border-white/15 dark:bg-white/[0.03] dark:hover:border-white/40"
+  data-filter-item
+  data-tags={tagList}
+>
+  <div
+    class="flex flex-wrap items-center gap-2 text-xs uppercase tracking-wide text-black/55 dark:text-white/55"
+  >
+    <span>{formatDate(date)}</span>
+    <span aria-hidden="true">·</span>
+    <span>{minutes} min read</span>
+    <span
+      class="rounded-full border border-black/10 px-2 py-0.5 dark:border-white/15"
+    >
+      {category}
+    </span>
+  </div>
+
+  <h3 class="mt-3 text-lg font-semibold tracking-tight">
+    <a
+      href={href}
+      class="after:absolute after:inset-0 focus:outline-none focus-visible:underline"
+    >
+      {title}
+    </a>
+  </h3>
+  <p class="mt-2 text-sm leading-relaxed text-black/65 dark:text-white/65">
+    {summary}
+  </p>
+
+  <ul class="mt-4 flex flex-wrap gap-1.5">
+    {
+      tags.map((tag) => (
+        <li class="rounded-full border border-black/10 px-2 py-0.5 text-[11px] uppercase tracking-wide text-black/60 dark:border-white/15 dark:text-white/60">
+          {tag}
+        </li>
+      ))
+    }
+  </ul>
+</article>

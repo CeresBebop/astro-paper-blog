@@ -1,0 +1,83 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { withBase } from "@/lib/url";
+import GalleryImage from "./GalleryImage.astro";
+
+interface Props {
+  entry: CollectionEntry<"projects">;
+}
+
+const { entry } = Astro.props;
+const { title, summary, tags, repoUrl, demoUrl, cover } = entry.data;
+const href = withBase(`/projects/${entry.slug}/`);
+const tagList = tags.map((tag) => tag.toLowerCase()).join("|");
+---
+<article
+  class="group relative flex h-full flex-col rounded-xl border border-black/15 bg-white/60 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-black/40 hover:shadow-[0_10px_40px_-20px_rgba(0,0,0,0.45)] dark:border-white/15 dark:bg-white/[0.03] dark:hover:border-white/40"
+  data-filter-item
+  data-tags={tagList}
+>
+  {cover && <GalleryImage image={cover} alt={`${title} cover`} widths={[600, 1200]} sizes="(min-width: 640px) 50vw, 100vw" class="mb-4 h-36 w-full rounded-md object-cover" />}
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h3 class="text-lg font-semibold tracking-tight">
+        <a
+          href={href}
+          class="after:absolute after:inset-0 focus:outline-none focus-visible:underline"
+        >
+          {title}
+        </a>
+      </h3>
+      <p class="mt-2 text-sm leading-relaxed text-black/65 dark:text-white/65">
+        {summary}
+      </p>
+    </div>
+
+    <div class="relative z-10 flex shrink-0 items-center gap-1">
+      {
+        repoUrl && (
+          <a
+            href={repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="icon-btn"
+            aria-label={`${title} GitHub repository`}
+            title="GitHub repository"
+          >
+            <svg class="h-4 w-4 fill-current" viewBox="0 0 496 512" aria-hidden="true">
+              <use href={withBase("social.svg#github")}></use>
+            </svg>
+          </a>
+        )
+      }
+      {
+        demoUrl && (
+          <a
+            href={demoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="icon-btn"
+            aria-label={`${title} live demo`}
+            title="Live demo"
+          >
+            <svg class="h-4 w-4 fill-none stroke-current" viewBox="0 0 16 16" aria-hidden="true">
+              <use href={withBase("ui.svg#globe")}></use>
+            </svg>
+          </a>
+        )
+      }
+    </div>
+  </div>
+
+  <div class="mt-auto pt-4">
+    <ul class="flex flex-wrap gap-1.5">
+      {
+        tags.map((tag) => (
+          <li class="rounded-full border border-black/10 px-2 py-0.5 text-[11px] uppercase tracking-wide text-black/60 dark:border-white/15 dark:text-white/60">
+            {tag}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</article>

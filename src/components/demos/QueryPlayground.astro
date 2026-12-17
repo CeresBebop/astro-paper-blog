@@ -1,0 +1,143 @@
+---
+const rows = [
+  { id: 1, product: "Orbit", region: "APAC", revenue: 12400 },
+  { id: 2, product: "Orbit", region: "EMEA", revenue: 9800 },
+  { id: 3, product: "Lumen", region: "APAC", revenue: 18200 },
+  { id: 4, product: "Lumen", region: "AMER", revenue: 15600 },
+  { id: 5, product: "Atlas", region: "EMEA", revenue: 22100 },
+  { id: 6, product: "Atlas", region: "AMER", revenue: 26400 },
+  { id: 7, product: "Relay", region: "APAC", revenue: 7300 },
+  { id: 8, product: "Relay", region: "AMER", revenue: 8900 },
+];
+
+const regions = ["all", ...new Set(rows.map((row) => row.region))];
+const initialTotal = rows.reduce((sum, row) => sum + row.revenue, 0);
+---
+<div
+  class="not-prose my-8 overflow-hidden rounded-xl border border-black/10 bg-white text-black dark:border-white/15 dark:bg-white/[0.02] dark:text-white"
+  data-query-playground
+>
+  <div
+    class="flex flex-wrap items-center gap-3 border-b border-black/10 p-3 dark:border-white/10"
+  >
+    <span
+      class="rounded-full bg-black px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white dark:bg-white dark:text-black"
+    >
+      Live demo
+    </span>
+    <label
+      class="ml-auto flex items-center gap-2 text-[11px] uppercase tracking-wider text-black/55 dark:text-white/55"
+    >
+      Region
+      <select
+        data-region
+        class="rounded-md border border-black/15 bg-transparent px-2 py-1 text-xs outline-none focus:border-black dark:border-white/20 dark:focus:border-white"
+      >
+        {regions.map((region) => <option value={region}>{region}</option>)}
+      </select>
+    </label>
+    <label
+      class="flex items-center gap-2 text-[11px] uppercase tracking-wider text-black/55 dark:text-white/55"
+    >
+      Min revenue
+      <input
+        data-min
+        type="number"
+        min="0"
+        step="1000"
+        value="0"
+        class="w-24 rounded-md border border-black/15 bg-transparent px-2 py-1 text-xs outline-none focus:border-black dark:border-white/20 dark:focus:border-white"
+      />
+    </label>
+  </div>
+
+  <div class="overflow-x-auto p-3">
+    <table class="w-full text-left text-sm">
+      <thead
+        class="text-[11px] uppercase tracking-wider text-black/45 dark:text-white/45"
+      >
+        <tr>
+          <th class="pb-2 font-medium">Product</th>
+          <th class="pb-2 font-medium">Region</th>
+          <th class="pb-2 text-right font-medium">Revenue</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((row) => (
+            <tr
+              data-row
+              data-region={row.region}
+              data-revenue={row.revenue}
+              class="border-t border-black/5 dark:border-white/10"
+            >
+              <td class="py-2 font-medium">{row.product}</td>
+              <td class="py-2 text-black/60 dark:text-white/60">
+                {row.region}
+              </td>
+              <td class="py-2 text-right tabular-nums">
+                ${row.revenue.toLocaleString("en-US")}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p
+    data-summary
+    class="border-t border-black/10 px-3 py-2 text-[11px] uppercase tracking-wider text-black/50 dark:border-white/10 dark:text-white/50"
+  >
+    {rows.length} of {rows.length} rows · ${initialTotal.toLocaleString("en-US")}
+    revenue
+  </p>
+</div>
+
+<script>
+  function initQueryPlaygrounds() {
+    document
+      .querySelectorAll<HTMLElement>("[data-query-playground]")
+      .forEach((root) => {
+        if (root.dataset.ready === "true") return;
+        root.dataset.ready = "true";
+
+        const select =
+          root.querySelector<HTMLSelectElement>("[data-region]");
+        const minInput = root.querySelector<HTMLInputElement>("[data-min]");
+        const summary = root.querySelector<HTMLElement>("[data-summary]");
+        const rows = Array.from(
+          root.querySelectorAll<HTMLElement>("[data-row]"),
+        );
+        if (!select || !minInput || !summary) return;
+
+        const apply = () => {
+          const region = select.value;
+          const min = Number(minInput.value || 0);
+          let visible = 0;
+          let total = 0;
+
+          rows.forEach((row) => {
+            const matchesRegion =
+              region === "all" || row.dataset.region === region;
+            const revenue = Number(row.dataset.revenue || 0);
+            const matches = matchesRegion && revenue >= min;
+            row.hidden = !matches;
+            if (matches) {
+              visible += 1;
+              total += revenue;
+            }
+          });
+
+          summary.textContent = `${visible} of ${rows.length} rows · $${total.toLocaleString("en-US")} revenue`;
+        };
+
+        select.addEventListener("change", apply);
+        minInput.addEventListener("input", apply);
+        apply();
+      });
+  }
+
+  document.addEventListener("DOMContentLoaded", initQueryPlaygrounds);
+  document.addEventListener("astro:after-swap", initQueryPlaygrounds);
+</script>

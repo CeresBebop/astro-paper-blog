@@ -1,0 +1,43 @@
+---
+title: "Pixel Garden"
+summary: "A generative canvas toy that grows monochrome plants from a seed string and exports them as SVG."
+date: 2026-08-03
+tags: ["Astro", "TypeScript", "Canvas API", "Generative Art"]
+draft: false
+demoUrl: "https://example.com/pixel-garden"
+repoUrl: "https://github.com/your-username/pixel-garden"
+featured: true
+---
+
+## Overview
+
+Pixel Garden turns a short seed string into a small procedural plant. The
+renderer walks a simple L-system, draws branches on a canvas, and lets you
+export the result as a clean SVG.
+
+```ts
+type Rule = { symbol: string; replacement: string };
+
+export function expand(seed: string, rules: Rule[], depth: number) {
+  let result = seed;
+  for (let i = 0; i < depth; i += 1) {
+    result = [...result]
+      .map(
+        (symbol) =>
+          rules.find((rule) => rule.symbol === symbol)?.replacement ?? symbol,
+      )
+      .join("");
+  }
+  return result;
+}
+```
+
+## Controls
+
+The UI is a single panel: seed input, iteration depth, branch angle, and an
+export button. Everything updates on the next animation frame, and the
+generated SVG is plain paths with no embedded raster data.
+
+The project was an excuse to explore how little state a generative toy
+needs. There is no backend and no persistence — the seed string in the URL
+is the entire saved state.
