@@ -1,125 +1,172 @@
 ---
-import { LINKS, SITE } from "@/consts";
-import { withBase, isNavActive } from "@/lib/url";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import IconUnderline from "@/assets/icons/IconUnderline.svg";
+import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
+import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
+import IconSearch from "@/assets/icons/IconSearch.svg";
+import IconMoon from "@/assets/icons/IconMoon.svg";
+import IconX from "@/assets/icons/IconX.svg";
+import LinkButton from "./LinkButton.astro";
+import { stripBase, stripLocale } from "@/utils/withBase";
+import { useTranslations } from "@/i18n";
+import config from "@/config";
 
-const currentPath = Astro.url.pathname;
+const { site, features } = config;
+const locale = Astro.currentLocale ?? config.site.lang;
+const t = useTranslations(locale);
+
+// 去掉 base / locale 前缀后再判断 active，保证子路径部署时高亮仍正确。
+const relativePath = stripBase(Astro.url.pathname);
+const pathWithoutTrailingSlash =
+  relativePath.endsWith("/") && relativePath !== "/"
+    ? relativePath.slice(0, -1)
+    : relativePath;
+const currentPath = stripLocale(pathWithoutTrailingSlash, locale);
+const isActive = (path: string) => {
+  const current = currentPath.split("/").filter(p => p.trim());
+  const target = path.split("/").filter(p => p.trim());
+  return currentPath === path || current[0] === target[0];
+};
+
+// 用户指定的四个核心频道（英文标签，手机端两列紧凑排布）。
+const channels = [
+  { label: "Home", path: "/" },
+  { label: "Projects", path: "/projects" },
+  { label: "Notes", path: "/notes" },
+  { label: "Gallery", path: "/gallery" },
+];
 ---
-<header
-  id="header"
-  class="fixed inset-x-0 top-0 z-50 border-b border-transparent bg-white/80 backdrop-blur-md transition-colors duration-300 dark:bg-[#0a0a0a]/80"
+
+<a
+  id="skip-to-content"
+  href="#main-content"
+  class="bg-background text-accent absolute inset-s-16 -top-full z-50 px-3 py-2 backdrop-blur-lg transition-all focus:top-4"
 >
+  {t.a11y.skipToContent}
+</a>
+
+<header class="app-layout flex flex-col items-center justify-between sm:flex-row">
   <div
-    class="mx-auto flex max-w-screen-xl items-center justify-between gap-3 px-4 py-4 md:px-8"
+    class="border-border bg-background relative flex w-full items-baseline justify-between border-b py-4 sm:items-center sm:py-6"
   >
     <a
-      href={withBase("/")}
-      class="flex min-w-0 items-center gap-2 text-black transition-opacity hover:opacity-70 dark:text-white"
-      aria-label={`${SITE.TITLE} home`}
+      href={getRelativeLocaleUrl(locale, "")}
+      class="absolute max-w-[55%] truncate py-1 text-lg leading-8 font-semibold whitespace-nowrap sm:static sm:max-w-none sm:my-auto sm:text-xl sm:leading-none"
     >
-      <svg class="h-6 w-6 shrink-0 fill-current" aria-hidden="true">
-        <use href={withBase("brand.svg#brand")}></use>
-      </svg>
-      <span class="truncate text-sm font-semibold uppercase tracking-wider">
-        {SITE.TITLE}
-      </span>
+      {site.title}
     </a>
-
-    <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">
-      {
-        LINKS.map((link) => {
-          const active = isNavActive(currentPath, link.HREF);
-          return (
-            <a
-              href={withBase(link.HREF)}
-              aria-current={active ? "page" : undefined}
-              class:list={[
-                "rounded-md px-3 py-2 text-sm uppercase tracking-wide transition-colors",
-                active
-                  ? "bg-black text-white dark:bg-white dark:text-black"
-                  : "text-black/65 hover:bg-black/5 hover:text-black dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white",
-              ]}
-            >
-              {link.TEXT}
-            </a>
-          );
-        })
-      }
-    </nav>
-
-    <div class="flex shrink-0 items-center gap-1">
-      <a
-        href={withBase("/search/")}
-        class="hidden h-9 w-9 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white md:flex"
-        aria-label="Search"
-      >
-        <svg class="h-5 w-5 fill-none stroke-current" aria-hidden="true">
-          <use href={withBase("ui.svg#search")}></use>
-        </svg>
-      </a>
-      <a
-        href={withBase("/rss.xml")}
-        class="hidden h-9 w-9 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white md:flex"
-        aria-label="RSS feed"
-      >
-        <svg class="h-5 w-5 fill-none stroke-current" aria-hidden="true">
-          <use href={withBase("ui.svg#rss")}></use>
-        </svg>
-      </a>
+    <nav
+      id="nav-menu"
+      class="flex w-full flex-col items-center sm:ms-2 sm:flex-row sm:justify-end sm:space-x-3 sm:py-0"
+    >
       <button
-        id="header-theme-button"
-        type="button"
-        class="flex h-9 w-9 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
-        aria-label="Toggle dark mode"
-      >
-        <svg class="h-5 w-5 fill-none stroke-current dark:hidden" aria-hidden="true">
-          <use href={withBase("ui.svg#sun")}></use>
-        </svg>
-        <svg class="hidden h-5 w-5 fill-none stroke-current dark:block" aria-hidden="true">
-          <use href={withBase("ui.svg#moon")}></use>
-        </svg>
-      </button>
-      <button
-        id="drawer-button"
-        type="button"
-        class="flex h-9 w-9 items-center justify-center rounded-md text-black/70 transition-colors hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white md:hidden"
-        aria-label="Open navigation menu"
-        aria-controls="drawer"
+        id="menu-btn"
+        class="focus-outline self-end p-2 sm:hidden"
+        aria-label={t.a11y.openMenu}
         aria-expanded="false"
+        aria-controls="menu-items"
+        data-label-open={t.a11y.openMenu}
+        data-label-close={t.a11y.closeMenu}
       >
-        <svg class="h-5 w-5 fill-none stroke-current" aria-hidden="true">
-          <use href={withBase("ui.svg#menu")}></use>
-        </svg>
+        <IconX id="close-icon" class="hidden" />
+        <IconMenuDeep id="menu-icon" />
       </button>
-    </div>
+      <ul
+        id="menu-items"
+        class="[&>li>a]:hover:text-accent mt-3 hidden w-56 grid-cols-2 place-content-center gap-1 sm:mt-0 sm:flex sm:w-auto sm:gap-x-3 sm:gap-y-0 sm:[&>li]:h-8 [&>li>a]:block [&>li>a]:px-2 [&>li>a]:py-2 [&>li>a]:text-center [&>li>a]:text-sm [&>li>a]:font-medium sm:[&>li>a]:px-2 sm:[&>li>a]:py-1"
+      >
+        {
+          channels.map(channel => (
+            <li class="col-span-1">
+              <a
+                href={getRelativeLocaleUrl(locale, channel.path.slice(1))}
+                class:list={{ "active-nav": isActive(channel.path) }}
+              >
+                {channel.label}
+              </a>
+            </li>
+          ))
+        }
+        {
+          features.search !== false && (
+            <li class="col-span-1 flex items-center justify-center">
+              <LinkButton
+                href={getRelativeLocaleUrl(locale, "search")}
+                class:list={["focus-outline relative size-8"]}
+                title={t.nav.search}
+                aria-label={t.nav.search}
+              >
+                <IconSearch class="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2" />
+                <span class="sr-only">{t.nav.search}</span>
+                {isActive("/search") && (
+                  <IconUnderline aria-hidden="true" class="absolute bottom-0 w-6 scale-125 max-sm:inset-s-2" />
+                )}
+              </LinkButton>
+            </li>
+          )
+        }
+        {
+          features.lightAndDarkMode && (
+            <li class="col-span-1 flex items-center justify-center">
+              <button
+                id="theme-btn"
+                class="focus-outline hover:[&>svg]:stroke-accent relative size-12 p-4 sm:size-8"
+                title={t.a11y.toggleTheme}
+                aria-label="auto"
+                aria-live="polite"
+              >
+                <IconMoon class="absolute top-[50%] left-[50%] translate-[-50%] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
+                <IconSunHigh class="absolute top-[50%] left-[50%] translate-[-50%] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
+              </button>
+            </li>
+          )
+        }
+      </ul>
+    </nav>
   </div>
 </header>
 
 <script>
-  function setupDrawer() {
-    const drawer = document.getElementById("drawer");
-    const openButton = document.getElementById("drawer-button");
-    const closeButton = document.getElementById("drawer-close");
-    if (!drawer || !openButton || drawer.dataset.drawerReady === "true") return;
-    drawer.dataset.drawerReady = "true";
+  function toggleNav() {
+    const menuBtn = document.querySelector<HTMLButtonElement>("#menu-btn");
+    const menuItems = document.querySelector("#menu-items");
+    const menuIcon = document.querySelector("#menu-icon");
+    const closeIcon = document.querySelector("#close-icon");
+    if (!menuBtn || !menuItems || !menuIcon || !closeIcon) return;
+    if (menuBtn.dataset.bound === "true") return;
+    menuBtn.dataset.bound = "true";
 
-    const setOpen = (open: boolean) => {
-      drawer.classList.toggle("hidden", !open);
-      openButton.setAttribute("aria-expanded", String(open));
-      document.documentElement.classList.toggle("drawer-open", open);
-    };
-
-    openButton.addEventListener("click", () => setOpen(true));
-    closeButton?.addEventListener("click", () => setOpen(false));
-    drawer
-      .querySelectorAll<HTMLElement>("[data-drawer-link]")
-      .forEach((link) => link.addEventListener("click", () => setOpen(false)));
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !drawer.classList.contains("hidden")) {
-        setOpen(false);
-      }
+    const openLabel = menuBtn.dataset.labelOpen ?? "Open menu";
+    const closeLabel = menuBtn.dataset.labelClose ?? "Close menu";
+    menuBtn.addEventListener("click", () => {
+      const wasOpen = menuBtn.getAttribute("aria-expanded") === "true";
+      menuBtn.setAttribute("aria-expanded", wasOpen ? "false" : "true");
+      menuBtn.setAttribute("aria-label", wasOpen ? openLabel : closeLabel);
+      menuItems.classList.toggle("hidden");
+      menuItems.classList.toggle("grid");
+      menuIcon.classList.toggle("hidden");
+      closeIcon.classList.toggle("hidden");
     });
   }
 
-  document.addEventListener("DOMContentLoaded", setupDrawer);
-  document.addEventListener("astro:after-swap", setupDrawer);
+  function handleSkipToContent() {
+    const skipLink = document.getElementById("skip-to-content");
+    if (!skipLink || skipLink.dataset.bound === "true") return;
+    skipLink.dataset.bound = "true";
+    skipLink.addEventListener("click", e => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      const target = document.getElementById("main-content");
+      if (!target) return;
+      target.setAttribute("tabindex", "-1");
+      target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
+      target.focus();
+      target.scrollIntoView();
+    });
+  }
+
+  toggleNav();
+  handleSkipToContent();
+  document.addEventListener("astro:after-swap", toggleNav);
+  document.addEventListener("astro:after-swap", handleSkipToContent);
 </script>

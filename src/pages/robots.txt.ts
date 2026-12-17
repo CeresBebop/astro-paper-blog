@@ -1,22 +1,13 @@
 import type { APIRoute } from "astro";
-import { withBase } from "@/lib/url";
 
-export const GET: APIRoute = (context) => {
-  const site =
-    context.site ??
-    new URL(import.meta.env.SITE ?? context.url.origin);
-  const sitemap = new URL(withBase("sitemap-index.xml"), site).href;
-  const body = [
-    "User-agent: *",
-    "Allow: /",
-    "",
-    `Sitemap: ${sitemap}`,
-    "",
-  ].join("\n");
+const getRobotsTxt = (sitemapURL: URL) => `
+User-agent: *
+Allow: /
 
-  return new Response(body, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-    },
-  });
+Sitemap: ${sitemapURL.href}
+`;
+
+export const GET: APIRoute = ({ site }) => {
+  const sitemapURL = new URL("sitemap-index.xml", site);
+  return new Response(getRobotsTxt(sitemapURL));
 };

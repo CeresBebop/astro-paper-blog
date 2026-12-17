@@ -1,0 +1,45 @@
+---
+title: "Realtime Collab Canvas"
+summary: "基于 CRDT 的多人实时白板，支持离线编辑与光标同步，独立部署在 Vercel。"
+date: 2026-12-15
+tags: ["Next.js", "TypeScript", "Websocket", "Tailwind CSS"]
+featured: true
+draft: false
+demoUrl: "https://example.com/demo/canvas"
+repoUrl: "https://github.com/username/realtime-collab-canvas"
+---
+
+## 项目定位
+
+多人协作白板最难的不是「画」，而是断网重连之后不丢数据。这个项目把 CRDT 作为数据层核心，把渲染层做成纯函数，从而让离线编辑和在线同步共享同一套状态机。
+
+## 架构分层
+
+import StackVisualizer from "@/components/demos/StackVisualizer.astro";
+
+<StackVisualizer
+  layers={[
+    { label: "Edge / CDN", detail: "静态资源与缓存命中" },
+    { label: "Next.js App Router", detail: "页面外壳与鉴权" },
+    { label: "Yjs WebSocket", detail: "CRDT 更新广播与光标同步" },
+    { label: "IndexedDB", detail: "本地离线持久化" },
+  ]}
+/>
+
+## 核心实现
+
+每个笔画拆成结构化操作，通过 `Y.Map` 合并：
+
+```ts
+const doc = new Y.Doc();
+const strokes = doc.getMap("strokes");
+
+function addStroke(id: string, points: number[]) {
+  strokes.set(id, { points, updatedAt: Date.now() });
+}
+```
+
+## 后续迭代
+
+- 增加基于 perceptual hash 的图片去重
+- 把 WebSocket 网关换成可水平扩展的 pub/sub

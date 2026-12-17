@@ -1,0 +1,211 @@
+---
+import { Image } from "astro:assets";
+import type { GalleryEntry } from "@/utils/content";
+import { formatDate, galleryImageUrl, getEntryDate } from "@/utils/content";
+
+type Props = {
+  items: GalleryEntry[];
+  /** preview 用于首页，全站画廊用 full */
+  mode?: "preview" | "full";
+};
+
+const { items, mode = "full" } = Astro.props;
+
+// 灯箱只依赖 DOM 上的 data 属性，不内联大图，首屏只加载压缩缩略图。
+const lightboxItems = items.map(entry => ({
+  title: entry.data.title,
+  description: entry.data.description,
+  category: entry.data.category,
+  exif: entry.data.exif ?? "",
+  date: formatDate(getEntryDate(entry)),
+  full: galleryImageUrl(entry),
+}));
+---
+
+<div class="columns-1 gap-4 sm:columns-2 lg:columns-3" data-gallery data-mode={mode}>
+  {
+    items.map((entry, index) => {
+      const image = entry.data.image;
+      const full = galleryImageUrl(entry);
+      const alt = `${entry.data.title}（${entry.data.category}）`;
+      return (
+        <button
+          type="button"
+          class="gallery-item border-border group relative mb-4 block w-full cursor-zoom-in overflow-hidden rounded-lg border text-start"
+          data-index={index}
+          data-category={entry.data.category}
+          aria-label={`查看大图：${entry.data.title}`}
+        >
+          {typeof image === "string" ? (
+            <img src={image} alt={alt} loading="lazy" class="w-full" />
+          ) : (
+            <Image
+              src={image}
+              alt={alt}
+              width={900}
+              loading="lazy"
+              class="w-full"
+            />
+          )}
+          <span
+            class="from-background/95 absolute inset-x-0 bottom-0 translate-y-full bg-gradient-to-t to-transparent p-3 transition-transform duration-200 group-hover:translate-y-0 group-focus-visible:translate-y-0"
+          >
+            <span class="text-accent block text-sm font-semibold">{entry.data.title}</span>
+            <span class="text-muted-foreground block text-xs">{entry.data.category}</span>
+          </span>
+          <span class="sr-only">{full}</span>
+        </button>
+      );
+    })
+  }
+</div>
+
+<div
+  id="lightbox"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+  role="dialog"
+  aria-modal="true"
+  aria-label="作品大图预览"
+  data-items={JSON.stringify(lightboxItems)}
+>
+  <button
+    type="button"
+    id="lightbox-close"
+    class="absolute end-4 top-4 z-10 flex size-11 items-center justify-center rounded bg-black/60 text-2xl text-white hover:bg-black/80"
+    aria-label="关闭预览"
+  >
+    ✕
+  </button>
+  <button
+    type="button"
+    id="lightbox-prev"
+    class="absolute start-2 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded bg-black/60 text-2xl text-white hover:bg-black/80 sm:start-6"
+    aria-label="上一张"
+  >
+    ‹
+  </button>
+  <button
+    type="button"
+    id="lightbox-next"
+    class="absolute end-2 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded bg-black/60 text-2xl text-white hover:bg-black/80 sm:end-6"
+    aria-label="下一张"
+  >
+    ›
+  </button>
+  <figure class="flex max-h-full w-full max-w-5xl flex-col items-center gap-3">
+    <img id="lightbox-image" class="max-h-[78dvh] max-w-full object-contain" alt="" />
+    <figcaption class="w-full max-w-2xl text-center text-sm text-white">
+      <strong id="lightbox-title" class="block text-base"></strong>
+      <span id="lightbox-meta" class="block text-white/70"></span>
+      <span id="lightbox-desc" class="mt-1 block text-white/85"></span>
+      <span id="lightbox-exif" class="mt-1 block text-xs text-white/60"></span>
+    </figcaption>
+  </figure>
+</div>
+
+<script>
+  type LightboxItem = {
+    title: string;
+    description: string;
+    category: string;
+    exif: string;
+    date: string;
+    full: string;
+  };
+
+  function initGalleryLightbox() {
+    const gallery = document.querySelector<HTMLElement>("[data-gallery]");
+    const overlay = document.querySelector<HTMLElement>("#lightbox");
+    if (!gallery || !overlay || overlay.dataset.bound === "true") return;
+    overlay.dataset.bound = "true";
+
+    let items: LightboxItem[] = [];
+    try {
+      items = JSON.parse(overlay.dataset.items ?? "[]") as LightboxItem[];
+    } catch {
+      items = [];
+    }
+    if (!items.length) return;
+
+    const image = overlay.querySelector<HTMLImageElement>("#lightbox-image")!;
+    const title = overlay.querySelector<HTMLElement>("#lightbox-title")!;
+    const meta = overlay.querySelector<HTMLElement>("#lightbox-meta")!;
+    const desc = overlay.querySelector<HTMLElement>("#lightbox-desc")!;
+    const exif = overlay.querySelector<HTMLElement>("#lightbox-exif")!;
+    const closeBtn = overlay.querySelector<HTMLButtonElement>("#lightbox-close")!;
+    const prevBtn = overlay.querySelector<HTMLButtonElement>("#lightbox-prev")!;
+    const nextBtn = overlay.querySelector<HTMLButtonElement>("#lightbox-next")!;
+
+    let current = 0;
+    let lastFocused: HTMLElement | null = null;
+
+    function render(index: number) {
+      current = (index + items.length) % items.length;
+      const item = items[current]!;
+      image.src = item.full;
+      image.alt = item.title;
+      title.textContent = item.title;
+      meta.textContent = `${item.category} · ${item.date}`;
+      desc.textContent = item.description;
+      exif.textContent = item.exif;
+    }
+
+    function open(index: number, trigger: HTMLElement) {
+      lastFocused = trigger;
+      render(index);
+      overlay!.classList.remove("hidden");
+      overlay!.classList.add("flex");
+      document.documentElement.style.overflow = "hidden";
+      document.addEventListener("keydown", onKeyDown);
+      closeBtn.focus();
+    }
+
+    function close() {
+      overlay!.classList.add("hidden");
+      overlay!.classList.remove("flex");
+      document.documentElement.style.overflow = "";
+      document.removeEventListener("keydown", onKeyDown);
+      lastFocused?.focus();
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        render(current - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        render(current + 1);
+      } else if (event.key === "Tab") {
+        const focusables = [closeBtn, prevBtn, nextBtn];
+        const i = focusables.indexOf(document.activeElement as HTMLButtonElement);
+        if (event.shiftKey && i <= 0) {
+          event.preventDefault();
+          focusables[focusables.length - 1]!.focus();
+        } else if (!event.shiftKey && i === focusables.length - 1) {
+          event.preventDefault();
+          focusables[0]!.focus();
+        }
+      }
+    }
+
+    gallery.querySelectorAll<HTMLButtonElement>(".gallery-item").forEach(button => {
+      button.addEventListener("click", () => {
+        open(Number(button.dataset.index ?? 0), button);
+      });
+    });
+
+    closeBtn.addEventListener("click", close);
+    prevBtn.addEventListener("click", () => render(current - 1));
+    nextBtn.addEventListener("click", () => render(current + 1));
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) close();
+    });
+    document.addEventListener("astro:before-swap", close);
+  }
+
+  initGalleryLightbox();
+  document.addEventListener("astro:page-load", initGalleryLightbox);
+</script>

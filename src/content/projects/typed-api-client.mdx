@@ -1,0 +1,23 @@
+---
+title: "Typed API Client"
+summary: "从 OpenAPI 规范生成端到端类型安全客户端，带请求重试与错误归一化。"
+date: 2026-12-05
+tags: ["TypeScript", "OpenAPI", "Node.js"]
+featured: true
+draft: false
+repoUrl: "https://github.com/username/typed-api-client"
+---
+
+## 痛点
+
+后端 schema 改了字段，前端直到运行时才发现。这个工具把 OpenAPI 文档编译成 TypeScript 类型与客户端方法，让 IDE 直接提示变更。
+
+## 特性
+
+- 自动生成路径参数与响应类型
+- 内置指数退避重试
+- 统一错误对象，保留原始状态码
+
+```bash
+npx typed-api-client generate --schema openapi.json --out src/api
+```

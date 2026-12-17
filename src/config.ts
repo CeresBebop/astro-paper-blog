@@ -1,83 +1,42 @@
-import type { Site, Links, Socials, Features, Page } from "@/types";
+/**
+ * Internal resolved configuration used throughout the codebase.
+ *
+ * Prefer editing `astro-paper.config.ts` instead of this file. This module exists to
+ * apply defaults and expose a fully-resolved config shape (`ResolvedAstroPaperConfig`).
+ */
+import userConfig from "@/astro-paper.config";
+import type { ResolvedAstroPaperConfig } from "./types/config";
+import { PUBLIC_GOOGLE_SITE_VERIFICATION } from "astro:env/client";
 
-// ============================================================
-// 站点全局配置 —— 在这里替换为你自己的资料（TODO 标注处）
-// 说明：src/consts.ts 仅做 re-export，全部组件均可通过 @/config 或 @/consts 引用。
-// ============================================================
-export const SITE: Site = {
-  TITLE: "Your Name", // TODO: 浏览器标签 / 站点名
-  DESCRIPTION:
-    "A minimal portfolio and technical notebook built with AstroPaper.", // TODO: SEO 描述
-  AUTHOR: "Your Name", // TODO: 你的名字
-  ROLE: "Full-Stack Developer & UI Designer", // TODO: 职业头衔
-  TAGLINE: "I design and build fast, minimal web experiences.", // TODO: 一句话定位
-  EMAIL: "you@example.com", // TODO: 邮箱
-  GITHUB: "https://github.com/your-username", // TODO: GitHub 主页（替换为 https://github.com/CeresBebop）
-};
+const DEFAULT_OG_IMAGE = "default-og.jpg";
 
-export const HOME: Page = {
-  TITLE: "Home",
-  DESCRIPTION: SITE.DESCRIPTION,
-};
-
-export const PROJECTS: Page = {
-  TITLE: "Projects",
-  DESCRIPTION: "Selected engineering work, experiments, and open-source projects.",
-};
-
-export const NOTES: Page = {
-  TITLE: "Notes",
-  DESCRIPTION: "Long-form technical notes on frontend, static sites, and developer tooling.",
-};
-
-export const GALLERY: Page = {
-  TITLE: "Gallery",
-  DESCRIPTION: "Photography, UI studies, and visual experiments.",
-};
-
-export const SEARCH: Page = {
-  TITLE: "Search",
-  DESCRIPTION: "Search across notes and projects.",
-};
-
-// 顶栏导航：四个核心频道（移动端走 Drawer，保持紧凑不换行）
-export const LINKS: Links = [
-  { TEXT: "Home", HREF: "/" },
-  { TEXT: "Projects", HREF: "/projects/" },
-  { TEXT: "Notes", HREF: "/notes/" },
-  { TEXT: "Gallery", HREF: "/gallery/" },
-];
-
-export const SOCIALS: Socials = [
-  {
-    NAME: "Email",
-    ICON: "email",
-    TEXT: "Email",
-    HREF: `mailto:${SITE.EMAIL}`,
+const config: ResolvedAstroPaperConfig = {
+  site: {
+    ...userConfig.site,
+    ogImage: userConfig.site.ogImage ?? DEFAULT_OG_IMAGE,
+    lang: userConfig.site.lang ?? "en",
+    timezone: userConfig.site.timezone ?? "UTC",
+    dir: userConfig.site.dir ?? "ltr",
+    googleVerification:
+      userConfig.site.googleVerification || PUBLIC_GOOGLE_SITE_VERIFICATION,
   },
-  {
-    NAME: "GitHub",
-    ICON: "github",
-    TEXT: "GitHub",
-    HREF: SITE.GITHUB,
+  posts: {
+    perPage: userConfig.posts?.perPage ?? 4,
+    perIndex: userConfig.posts?.perIndex ?? 4,
+    // Deprecated and unused. Not read from userConfig, so builds don't warn about it.
+    scheduledPostMargin: 15 * 60 * 1000,
   },
-  {
-    NAME: "LinkedIn",
-    ICON: "linkedin",
-    TEXT: "LinkedIn",
-    HREF: "https://www.linkedin.com/in/your-username/", // TODO
+  features: {
+    lightAndDarkMode: userConfig.features?.lightAndDarkMode ?? true,
+    dynamicOgImage: userConfig.features?.dynamicOgImage ?? true,
+    showArchives: userConfig.features?.showArchives ?? true,
+    showBackButton: userConfig.features?.showBackButton ?? true,
+    editPost: userConfig.features?.editPost ?? { enabled: false },
+    search: userConfig.features?.search ?? "pagefind",
+    toc: userConfig.features?.toc ?? true,
   },
-  {
-    NAME: "X",
-    ICON: "twitter-x",
-    TEXT: "X",
-    HREF: "https://x.com/your-username", // TODO
-  },
-];
-
-// 首页可选区块开关
-export const FEATURES: Features = {
-  SHOW_EXPERIENCE: true,
-  SHOW_STACK: false,
-  SHOW_CONTACT: true,
+  socials: userConfig.socials ?? [],
+  shareLinks: userConfig.shareLinks ?? [],
 };
+
+export default config;

@@ -1,0 +1,36 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import NoteCard from "@/components/NoteCard.astro";
+import { getPublishedNotes } from "@/utils/content";
+import config from "@/config";
+
+export async function getStaticPaths() {
+  const notes = await getPublishedNotes();
+  const tags = [...new Set(notes.flatMap(note => note.data.tags))];
+  return tags.map(tag => ({ params: { tag } }));
+}
+
+const { tag } = Astro.params;
+const notes = await getPublishedNotes();
+const filtered = notes.filter(note => note.data.tags.includes(tag ?? ""));
+const locale = Astro.currentLocale ?? config.site.lang;
+---
+
+<Layout title={`#${tag} | ${config.site.title}`} description={`标签 ${tag} 下的技术笔记。`}>
+  <Header />
+  <Breadcrumb />
+  <Main pageTitle={`#${tag}`} pageDesc={`共 ${filtered.length} 篇笔记`}>
+    <a href={getRelativeLocaleUrl(locale, "tags")} class="text-accent text-sm hover:underline">
+      ← 全部标签
+    </a>
+    <div class="mt-6 grid gap-4">
+      {filtered.map(note => <NoteCard note={note} />)}
+    </div>
+  </Main>
+  <Footer />
+</Layout>

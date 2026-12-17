@@ -1,23 +1,105 @@
 ---
-import { getCollection } from "astro:content";
-import PageLayout from "@layouts/PageLayout.astro";
-import ArticleTopLayout from "@layouts/ArticleTopLayout.astro";
-import ArticleBottomLayout from "@layouts/ArticleBottomLayout.astro";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { render, type CollectionEntry, getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import LinkButton from "@/components/LinkButton.astro";
+import { getEntrySlug } from "@/utils/getEntryPaths";
+import { formatDate, getEntryDate } from "@/utils/content";
+import config from "@/config";
 
 export async function getStaticPaths() {
-  const entries = await getCollection(
-    "projects",
-    ({ data }) => !data.draft,
-  );
-  return entries.map((entry) => ({
-    params: { slug: entry.slug },
-    props: { entry },
+  const projects = await getCollection("projects", ({ data }) => !data.draft);
+  return projects.map(project => ({
+    params: { slug: getEntrySlug(project.id, project.filePath) },
+    props: { project },
   }));
 }
 
-const { entry } = Astro.props;
+type Props = { project: CollectionEntry<"projects"> };
+
+const { project } = Astro.props;
+const { title, summary, tags, demoUrl, repoUrl, cover } = project.data;
+const { Content } = await render(project);
+const date = getEntryDate(project);
+const locale = Astro.currentLocale ?? config.site.lang;
+
+let coverUrl: string | undefined;
+if (typeof cover === "string") coverUrl = cover;
+else if (cover?.src) coverUrl = cover.src;
 ---
-<PageLayout title={entry.data.title} description={entry.data.summary}>
-  <ArticleTopLayout entry={entry} />
-  <ArticleBottomLayout entry={entry} />
-</PageLayout>
+
+<Layout title={`${title} | ${config.site.title}`} description={summary}>
+  <Header />
+  <div class="app-layout mt-8">
+    <LinkButton
+      href={getRelativeLocaleUrl(locale, "projects")}
+      class="text-muted-foreground hover:text-accent text-sm"
+    >
+      ← 返回作品列表
+    </LinkButton>
+  </div>
+
+  <main id="main-content" class="app-layout my-4" data-pagefind-body>
+    <div class="text-muted-foreground text-xs">
+      <time datetime={date.toISOString()}>{formatDate(date)}</time>
+    </div>
+    <h1 class="text-accent mt-2 text-2xl font-bold sm:text-3xl">{title}</h1>
+    <p class="text-muted-foreground mt-2">{summary}</p>
+
+    {
+      coverUrl && (
+        <img
+          src={coverUrl}
+          alt={`${title} 封面`}
+          class="border-border mt-6 w-full rounded-lg border"
+          loading="lazy"
+        />
+      )
+    }
+
+    <div class="mt-6 flex flex-wrap items-center gap-4">
+      {
+        demoUrl && (
+          <a
+            href={demoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="border-accent text-accent hover:bg-accent/10 rounded border px-4 py-2 text-sm font-medium"
+          >
+            打开在线 Demo ↗
+          </a>
+        )
+      }
+      {
+        repoUrl && (
+          <a
+            href={repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="border-border hover:border-accent rounded border px-4 py-2 text-sm"
+          >
+            GitHub 源码 ↗
+          </a>
+        )
+      }
+    </div>
+
+    <ul class="mt-5 flex flex-wrap gap-2" aria-label="技术栈">
+      {tags.map(tag => <li class="bg-muted/60 rounded px-2 py-0.5 text-xs">{tag}</li>)}
+    </ul>
+
+    <article
+      id="article"
+      class:list={[
+        "app-prose max-w-app mt-8 w-full",
+        "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
+      ]}
+    >
+      <Content />
+    </article>
+  </main>
+
+  <Footer />
+</Layout>

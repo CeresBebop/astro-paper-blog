@@ -1,0 +1,52 @@
+---
+title: "用 Content Collections 把博客内容当作类型安全的数据库"
+summary: "从 Zod schema 到草稿过滤再到自动阅读时长，记录 AstroPaper 四合一改造中的校验设计。"
+date: 2026-12-14
+category: "架构设计"
+tags: ["Astro", "TypeScript", "Zod"]
+draft: false
+readingTime: 6
+---
+
+## 为什么需要 schema
+
+当 `projects`、`notes`、`gallery` 混在同一个站点里，手写模板很容易把 `demoUrl` 写成 `repoUrl`，或者把草稿发布出去。Content Collections 把这类错误提前到构建期。
+
+```ts
+const projects = defineCollection({
+  loader: glob({ pattern: "**/[^_]*.{md,mdx}", base: "./src/content/projects" }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      summary: z.string(),
+      tags: z.array(z.string()).default(["Other"]),
+      demoUrl: z.string().url().optional(),
+      repoUrl: z.string().url().optional(),
+      featured: z.boolean().default(false),
+      draft: z.boolean().default(false),
+    }),
+});
+```
+
+## 统一发布门禁
+
+所有列表页、首页预览、RSS、Pagefind 索引都调用同一个 `getPublished*` 函数。这样 `draft: true` 只在内容文件里出现一次，就不会漏网。
+
+```ts
+export async function getPublishedNotes() {
+  const notes = await getCollection("notes", ({ data }) => !data.draft);
+  return notes.sort((a, b) => getEntryDate(b).getTime() - getEntryDate(a).getTime());
+}
+```
+
+## 手动覆盖与自动估算
+
+`readingTime` 是可选字段：写了就用它，没写就按正文估算。这个模式也适合其它派生字段——显式值优先，缺省时由工具计算，避免每篇文章都重复填表。
+
+## 草稿的真实成本
+
+草稿最危险的地方不是被看到，而是被 RSS 和搜索索引抓走。把过滤逻辑收拢后，验证只需要一句命令：
+
+```bash
+npm run build && grep -c "draft" dist/rss.xml || true
+```

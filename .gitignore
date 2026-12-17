@@ -1,9 +1,6 @@
 # build output
 dist/
 
-# local visual verification screenshots
-.screenshots/
-
 # generated types
 .astro/
 
@@ -22,3 +19,15 @@ pnpm-debug.log*
 
 # macOS-specific files
 .DS_Store
+
+# jetbrains setting folder
+.idea/
+
+# pagefind
+public/pagefind
+
+# pnpm
+.pnpm-store
+
+# docker compose
+compose.override.yaml

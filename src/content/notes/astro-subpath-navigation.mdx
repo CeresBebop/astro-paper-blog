@@ -1,0 +1,52 @@
+---
+title: "Astro 子路径部署：别让链接在 /repo-name 下悄悄 404"
+summary: "把 GitHub Pages 子路径部署里最容易踩的导航、图片与 Pagefind 资源路径问题一次讲清楚，并给出可复用路径封装。"
+date: 2026-12-16
+category: "前端工程"
+tags: ["Astro", "AstroPaper", "GitHub Pages"]
+draft: false
+---
+
+## 问题从哪来
+
+本地 `npm run dev` 的根路径是 `/`，部署到 GitHub Pages 后站点根路径变成 `/repo-name/`。任何写死的 `/notes`、`/assets/x.png`、`/pagefind/` 都会指向域名根目录，于是本地正常、线上 404。
+
+## 统一入口：BASE_URL
+
+Astro 在构建时把 `base` 注入 `import.meta.env.BASE_URL`。所有站内链接都走同一个 helper：
+
+```ts
+import { getRelativeLocaleUrl } from "astro:i18n";
+
+export function withBase(path: string) {
+  const base = import.meta.env.BASE_URL || "/";
+  return `${base.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
+}
+
+export function channelUrl(name: string) {
+  return getRelativeLocaleUrl("zh", name); // i18n 感知，自动带 base
+}
+```
+
+注意 `getRelativeLocaleUrl` 在 `defaultLocale` 且 `prefixDefaultLocale: false` 时不会加语言前缀，但会尊重 `base`。
+
+## Pagefind 的两个坑
+
+1. **构建后再索引**：`astro build` 只产出静态 HTML，必须追加 `pagefind --site dist`。
+2. **资源路径**：搜索页通过 `data-bundle-path` 传入 `getAssetPath("pagefind/")`，不要用字符串 `"/pagefind/"`。
+
+## 阅读时长怎么估
+
+中文按每分钟 300 字、拉丁文按每分钟 220 词计算，两者叠加后至少 1 分钟：
+
+$$
+T = \max\left(1,\ \left\lceil \frac{C_{CJK}}{300} + \frac{W_{latin}}{220} \right\rceil\right)
+$$
+
+这样中英混排的技术笔记不会得出离谱的 0 分钟。
+
+## 小结
+
+- 站内链接不写死 `/`，全部走 helper。
+- 图片资源在 `base` 下用 `import.meta.env.BASE_URL` 前缀。
+- 搜索索引在 build 之后生成，并在 preview 中验证。

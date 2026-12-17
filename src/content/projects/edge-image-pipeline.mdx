@@ -1,0 +1,27 @@
+---
+title: "Edge Image Pipeline"
+summary: "用边缘函数按需裁剪与压缩图片，配合 CI 在构建期生成响应式缩略图清单。"
+date: 2026-12-10
+tags: ["Astro", "Cloudflare Workers", "TypeScript"]
+featured: true
+draft: false
+demoUrl: "https://example.com/demo/images"
+repoUrl: "https://github.com/username/edge-image-pipeline"
+---
+
+## 背景
+
+博客画廊的图片既有本地原图也有外部图床直链。直接把原图塞进仓库会让构建变慢，也会拖累首屏。
+
+## 双模式策略
+
+- 本地图片走 Astro `image()` 优化，生成 WebP 缩略图。
+- 外部 HTTPS 图床只存 URL，画廊点击后加载原图。
+
+```ts
+const isRemote = /^https?:\/\//.test(image as string);
+```
+
+## 交付结果
+
+画廊首屏只加载缩略图，灯箱打开时再请求大图。Lighthouse 移动端 LCP 从 3.1s 降到 1.4s。

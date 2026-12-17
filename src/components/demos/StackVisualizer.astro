@@ -1,0 +1,53 @@
+---
+type Layer = { label: string; detail: string };
+type Props = { layers?: Layer[] };
+
+const {
+  layers = [
+    { label: "Edge / CDN", detail: "静态资源与缓存命中" },
+    { label: "Astro SSR Adapter", detail: "按需渲染孤岛" },
+    { label: "Domain Service", detail: "业务规则与校验" },
+    { label: "Postgres", detail: "持久化与事务" },
+  ],
+} = Astro.props;
+---
+
+<div class="stack-demo border-border my-6 rounded-lg border p-4" data-demo="stack">
+  <p class="text-muted-foreground mb-3 text-xs">点击任意层查看职责</p>
+  <div class="flex flex-col-reverse gap-2">
+    {
+      layers.map((layer, index) => (
+        <button
+          type="button"
+          class="border-border hover:border-accent rounded border px-3 py-2 text-start text-sm transition-colors"
+          data-layer={String(index)}
+          data-detail={layer.detail}
+        >
+          <span class="text-accent me-2 font-mono text-xs">{String(index + 1).padStart(2, "0")}</span>
+          <span class="font-medium">{layer.label}</span>
+        </button>
+      ))
+    }
+  </div>
+  <p class="text-muted-foreground mt-3 min-h-6 text-xs" data-layer-detail>{layers[0]?.detail}</p>
+</div>
+
+<script>
+  function initStackDemo() {
+    document.querySelectorAll<HTMLElement>("[data-demo='stack']").forEach(demo => {
+      if (demo.dataset.bound === "true") return;
+      demo.dataset.bound = "true";
+      const buttons = [...demo.querySelectorAll<HTMLButtonElement>("button[data-layer]")];
+      const detail = demo.querySelector<HTMLElement>("[data-layer-detail]");
+      buttons.forEach(button => {
+        button.addEventListener("click", () => {
+          buttons.forEach(b => b.classList.remove("border-accent"));
+          button.classList.add("border-accent");
+          if (detail) detail.textContent = button.dataset.detail ?? "";
+        });
+      });
+    });
+  }
+  initStackDemo();
+  document.addEventListener("astro:page-load", initStackDemo);
+</script>

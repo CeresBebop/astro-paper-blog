@@ -1,0 +1,40 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import LinkButton from "@/components/LinkButton.astro";
+import { getNoteTagCounts } from "@/utils/content";
+import config from "@/config";
+
+const tagCounts = await getNoteTagCounts();
+const locale = Astro.currentLocale ?? config.site.lang;
+---
+
+<Layout title={`标签 | ${config.site.title}`} description="技术笔记标签归档。">
+  <Header />
+  <Breadcrumb />
+  <Main pageTitle="Tags" pageDesc="按主题浏览全部技术笔记。">
+    {
+      tagCounts.length === 0 ? (
+        <p class="text-muted-foreground text-sm">暂无标签。</p>
+      ) : (
+        <ul class="flex flex-wrap gap-3">
+          {tagCounts.map(({ tag, count }) => (
+            <li>
+              <LinkButton
+                href={getRelativeLocaleUrl(locale, `tags/${encodeURIComponent(tag)}`)}
+                class="border-border hover:border-accent rounded border px-3 py-1 text-sm"
+              >
+                #{tag} ({count})
+              </LinkButton>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </Main>
+  <Footer />
+</Layout>
